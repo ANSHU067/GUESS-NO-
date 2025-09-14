@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Number Guessing Master</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        
+        .game-container {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            padding: 30px;
+            width: 100%;
+            max-width: 500px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .confetti {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background: #ff6b6b;
+            border-radius: 50%;
+            animation: confetti-fall 3s ease-in-out forwards;
+        }
+        
+        @keyframes confetti-fall {
+            0% { transform: translateY(-100px) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(500px) rotate(360deg); opacity: 0; }
+        }
+        
+        .pulse {
+            animation: pulse 0.5s ease-in-out;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        
+        .shake {
+            animation: shake 0.5s ease-in-out;
+        }
+        
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+        
+        .progress-bar {
+            transition: width 0.3s ease-in-out;
+        }
+        
+        .guess-animation {
+            animation: slideIn 0.3s ease-out;
+        }
+        
+        @keyframes slideIn {
+            from { transform: translateY(-20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        
+        .hint-disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <!-- Header Section -->
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-gray-800 mb-2">
+                <i class="fas fa-brain text-purple-600 mr-2"></i>
+                Number Guessing Master
+            </h1>
+            <p class="text-gray-600">Can you guess the secret number?</p>
+        </div>
+
+        <!-- Difficulty Selection -->
+        <div id="difficulty-screen" class="text-center">
+            <h2 class="text-2xl font-semibold text-gray-800 mb-6">Choose Difficulty</h2>
+            <div class="grid grid-cols-3 gap-4 mb-8">
+                <button onclick="startGame('easy')" class="difficulty-btn bg-green-500 hover:bg-green-600 text-white py-3 px-6 rounded-lg transition-all duration-300 transform hover:scale-105">
+                    <i class="fas fa-seedling mr-2"></i>Easy
+                </button>
+                <button onclick="startGame('medium')" class="difficulty-btn bg-yellow-500 hover:bg-yellow-600 text-white py-3 px-6 rounded-lg transition-all duration-300 transform hover:scale-105">
+                    <i class="fas fa-balance-scale mr-2"></i>Medium
+                </button>
+                <button onclick="startGame('hard')" class="difficulty-btn bg-red-500 hover:bg-red-600 text-white py-3 px-6 rounded-lg transition-all duration-300 transform hover:scale-105">
+                    <i class="fas fa-fire mr-2"></i>Hard
+                </button>
+            </div>
+            
+            <div class="difficulty-info bg-gray-100 p-4 rounded-lg text-left">
+                <h3 class="font-semibold text-gray-800 mb-2">Difficulty Details:</h3>
+                <div class="text-sm text-gray-600">
+                    <p>• <span class="font-medium text-green-600">Easy:</span> 1-50, 10 attempts</p>
+                    <p>• <span class="font-medium text-yellow-600">Medium:</span> 1-100, 7 attempts</p>
+                    <p>• <span class="font-medium text-red-600">Hard:</span> 1-200, 5 attempts</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Game Screen -->
+        <div id="game-screen" class="hidden">
+            <!-- Score and Progress -->
+            <div class="flex justify-between items-center mb-6">
+                <div class="score-display bg-purple-100 px-4 py-2 rounded-lg">
+                    <span class="text-purple-700 font-semibold">Score: </span>
+                    <span id="score">1000</span>
+                </div>
+                <div class="attempts-display bg-blue-100 px-4 py-2 rounded-lg">
+                    <span class="text-blue-700 font-semibold">Attempts: </span>
+                    <span id="attempts-left">10</span>
+                </div>
+            </div>
+
+            <!-- Progress Bar -->
+            <div class="w-full bg-gray-200 rounded-full h-3 mb-6">
+                <div id="progress-bar" class="progress-bar h-3 rounded-full bg-gradient-to-r from-green-400 to-blue-500" style="width: 100%"></div>
+            </div>
+
+            <!-- Range Display -->
+            <div class="range-display bg-gray-50 p-4 rounded-lg mb-6 text-center">
+                <h3 class="text-sm font-semibold text-gray-600 mb-2">Number Range</h3>
+                <div class="text-xl font-bold text-gray-800" id="range-display">1 - 50</div>
+            </div>
+
+            <!-- Input and Submit -->
+            <div class="mb-6">
+                <div class="flex gap-2">
+                    <input 
+                        type="number" 
+                        id="guess-input" 
+                        placeholder="Enter your guess..."
+                        class="flex-1 px-4 py-3 border-2 border-purple-300 rounded-lg focus:outline-none focus:border-purple-500 transition-all duration-300"
+                        min="1"
+                    >
+                    <button 
+                        onclick="checkGuess()" 
+                        id="submit-btn"
+                        class="bg-purple-600 hover:bg-purple-700 text-white px-6 py-3 rounded-lg transition-all duration-300 transform hover:scale-105"
+                    >
+                        <i class="fas fa-paper-plane mr-2"></i>Guess
+                    </button>
+                </div>
+            </div>
+
+            <!-- Feedback Area -->
+            <div id="feedback" class="bg-gray-100 p-4 rounded-lg mb-6 text-center">
+                <p class="text-gray-600">Enter your first guess to begin the game!</p>
+            </div>
+
+            <!-- Previous Guesses -->
+            <div class="previous-guesses mb-6">
+                <h3 class="text-sm font-semibold text-gray-600 mb-3">Previous Guesses</h3>
+                <div id="guesses-list" class="grid grid-cols-5 gap-2"></div>
+            </div>
+
+            <!-- Hint Buttons -->
+            <div class="grid grid-cols-2 gap-3 mb-4">
+                <button 
+                    onclick="getHint()" 
+                    id="hint-btn"
+                    class="bg-orange-500 hover:bg-orange-600 text-white py-3 rounded-lg transition-all duration-300"
+                >
+                    <i class="fas fa-lightbulb mr-2"></i>Regular Hint (-100)
+                </button>
+                <button 
+                    onclick="getCloseHint()" 
+                    id="close-hint-btn"
+                    class="bg-red-500 hover:bg-red-600 text-white py-3 rounded-lg transition-all duration-300"
+                >
+                    <i class="fas fa-bullseye mr-2"></i>Close Hint (-200)
+                </button>
+            </div>
+
+            <!-- Restart Button -->
+            <button 
+                onclick="restartGame()" 
+                class="w-full bg-gray-500 hover:bg-gray-600 text-white py-3 rounded-lg transition-all duration-300"
+            >
+                <i class="fas fa-redo mr-2"></i>Restart Game
+            </button>
+        </div>
+
+        <!-- Result Screen -->
+        <div id="result-screen" class="hidden text-center">
+            <div id="result-icon" class="text-6xl mb-4"></div>
+            <h2 id="result-title" class="text-3xl font-bold mb-4"></h2>
+            <p id="result-message" class="text-gray-600 mb-6"></p>
+            <div class="final-score bg-gray-100 p-4 rounded-lg mb-6">
+                <h3 class="font-semibold text-gray-800">Final Score</h3>
+                <p id="final-score" class="text-2xl font-bold text-purple-600">0</p>
+            </div>
+            <button 
+                onclick="showDifficultyScreen()" 
+                class="w-full bg-purple-600 hover:bg-purple-700 text-white py-3 rounded-lg transition-all duration-300"
+            >
+                <i class="fas fa-play mr-2"></i>Play Again
+            </button>
+        </div>
+    </div>
+
+    <script>
+        let secretNumber = 0;
+        let attemptsLeft = 0;
+        let maxAttempts = 0;
+        let minRange = 1;
+        let maxRange = 50;
+        let score = 1000;
+        let usedHints = 0;
+        let usedCloseHints = 0;
+        let maxCloseHints = 1; // Limit close hints to 1 per game
+        let gameActive = false;
+        let previousGuesses = [];
+
+        function startGame(difficulty) {
+            const difficultyScreen = document.getElementById('difficulty-screen');
+            const gameScreen = document.getElementById('game-screen');
+            
+            // Set difficulty parameters
+            switch(difficulty) {
+                case 'easy':
+                    minRange = 1;
+                    maxRange = 50;
+                    maxAttempts = 10;
+                    break;
+                case 'medium':
+                    minRange = 1;
+                    maxRange = 100;
+                    maxAttempts = 7;
+                    break;
+                case 'hard':
+                    minRange = 1;
+                    maxRange = 200;
+                    maxAttempts = 5;
+                    break;
+            }
+
+            attemptsLeft = maxAttempts;
+            score = 1000;
+            usedHints = 0;
+            usedCloseHints = 0;
+            previousGuesses = [];
+            secretNumber = Math.floor(Math.random() * (maxRange - minRange + 1)) + minRange;
+            gameActive = true;
+
+            // Update UI
+            document.getElementById('attempts-left').textContent = attemptsLeft;
+            document.getElementById('score').textContent = score;
+            document.getElementById('range-display').textContent = `${minRange} - ${maxRange}`;
+            document.getElementById('progress-bar').style.width = '100%';
+            document.getElementById('guesses-list').innerHTML = '';
+            document.getElementById('feedback').innerHTML = '<p class="text-gray-600">Enter your first guess to begin the game!</p>';
+            
+            // Enable all hint buttons
+            document.getElementById('hint-btn').classList.remove('hint-disabled');
+            document.getElementById('close-hint-btn').classList.remove('hint-disabled');
+
+            // Switch screens
+            difficultyScreen.classList.add('hidden');
+            gameScreen.classList.remove('hidden');
+            document.getElementById('guess-input').focus();
+        }
+
+        function checkGuess() {
+            if (!gameActive) return;
+
+            const guessInput = document.getElementById('guess-input');
+            const guess = parseInt(guessInput.value);
+            
+            // Validate input
+            if (isNaN(guess) || guess < minRange || guess > maxRange) {
+                showFeedback('Please enter a valid number within the range!', 'error');
+                guessInput.classList.add('shake');
+                setTimeout(() => guessInput.classList.remove('shake'), 500);
+                return;
+            }
+
+            // Check if already guessed
+            if (previousGuesses.includes(guess)) {
+                showFeedback('You already guessed that number! Try a different one.', 'warning');
+                guessInput.classList.add('shake');
+                setTimeout(() => guessInput.classList.remove('shake'), 500);
+                return;
+            }
+
+            // Add to previous guesses
+            previousGuesses.push(guess);
+            displayPreviousGuess(guess);
+
+            // Check guess
+            attemptsLeft--;
+            document.getElementById('attempts-left').textContent = attemptsLeft;
+            
+            // Update progress bar
+            const progressPercentage = (attemptsLeft / maxAttempts) * 100;
+            document.getElementById('progress-bar').style.width = `${progressPercentage}%`;
+
+            if (guess === secretNumber) {
+                endGame(true);
+            } else if (attemptsLeft === 0) {
+                endGame(false);
+            } else {
+                const difference = Math.abs(guess - secretNumber);
+                let feedback = '';
+                
+                if (difference <= 5) {
+                    feedback = 'Very hot! You\'re really close!';
+                    score += 50;
+                } else if (difference <= 15) {
+                    feedback = 'Getting warmer!';
+                    score += 20;
+                } else if (difference <= 30) {
+                    feedback = 'A bit cold...';
+                    score -= 10;
+                } else {
+                    feedback = 'Ice cold! Try a different approach.';
+                    score -= 30;
+                }
+
+                // Direction hint
+                if (guess < secretNumber) {
+                    feedback += ' Try a higher number.';
+                } else {
+                    feedback += ' Try a lower number.';
+                }
+
+                showFeedback(feedback, guess < secretNumber ? 'higher' : 'lower');
+                document.getElementById('score').textContent = Math.max(0, score);
+            }
+
+            guessInput.value = '';
+            guessInput.focus();
+        }
+
+        function displayPreviousGuess(guess) {
+            const guessesList = document.getElementById('guesses-list');
+            const guessElement = document.createElement('div');
+            
+            guessElement.className = 'guess-animation bg-gray-200 p-2 rounded text-center font-semibold';
+            guessElement.textContent = guess;
+            
+            if (guess === secretNumber) {
+                guessElement.className = 'guess-animation bg-green-500 text-white p-2 rounded text-center font-semibold';
+            }
+            
+            guessesList.appendChild(guessElement);
+        }
+
+        function showFeedback(message, type) {
+            const feedback = document.getElementById('feedback');
+            let className = 'p-4 rounded-lg text-center ';
+            let icon = '';
+
+            switch(type) {
+                case 'error':
+                    className += 'bg-red-100 text-red-700';
+                    icon = '<i class="fas fa-exclamation-triangle mr-2"></i>';
+                    break;
+                case 'warning':
+                    className += 'bg-yellow-100 text-yellow-700';
+                    icon = '<i class="fas fa-exclamation-circle mr-2"></i>';
+                    break;
+                case 'higher':
+                    className += 'bg-blue-100 text-blue-700';
+                    icon = '<i class="fas fa-arrow-up mr-2"></i>';
+                    break;
+                case 'lower':
+                    className += 'bg-blue-100 text-blue-700';
+                    icon = '<i class="fas fa-arrow-down mr-2"></i>';
+                    break;
+                default:
+                    className += 'bg-gray-100 text-gray-700';
+            }
+
+            feedback.className = className;
+            feedback.innerHTML = `<p>${icon}${message}</p>`;
+            feedback.classList.add('pulse');
+            setTimeout(() => feedback.classList.remove('pulse'), 500);
+        }
+
+        function getHint() {
+            if (!gameActive || usedHints >= 2 || score < 100) return;
+
+            score -= 100;
+            usedHints++;
+            document.getElementById('score').textContent = score;
+
+            let hint = '';
+            if (secretNumber % 2 === 0) {
+                hint = 'Hint: The number is even.';
+            } else {
+                hint = 'Hint: The number is odd.';
+            }
+
+            if (usedHints === 2) {
+                const tensDigit = Math.floor(secretNumber / 10);
+                hint += ` It's in the ${tensDigit * 10}s.`;
+            }
+
+            showFeedback(hint, 'info');
+            document.getElementById('hint-btn').classList.add('pulse');
+            setTimeout(() => document.getElementById('hint-btn').classList.remove('pulse'), 500);
+        }
+
+        function getCloseHint() {
+            if (!gameActive || usedCloseHints >= maxCloseHints || score < 200) {
+                if (score < 200) {
+                    showFeedback('Not enough points for a close hint!', 'warning');
+                }
+                return;
+            }
+
+            score -= 200;
+            usedCloseHints++;
+            document.getElementById('score').textContent = score;
+
+            // Generate a range hint (e.g., "The number is between 20 and 30")
+            let rangeSize = Math.floor((maxRange - minRange) / 5); // Divide range into 5 parts
+            if (rangeSize < 10) rangeSize = 10; // Minimum range size
+            
+            const lowerBound = Math.max(minRange, Math.floor(secretNumber / rangeSize) * rangeSize);
+            const upperBound = Math.min(maxRange, lowerBound + rangeSize);
+            
+            const hint = `Close Hint: The number is between ${lowerBound} and ${upperBound}.`;
+            
+            showFeedback(hint, 'info');
+            document.getElementById('close-hint-btn').classList.add('pulse');
+            
+            // Disable close hint button if max uses reached
+            if (usedCloseHints >= maxCloseHints) {
+                document.getElementById('close-hint-btn').classList.add('hint-disabled');
+            }
+            
+            setTimeout(() => document.getElementById('close-hint-btn').classList.remove('pulse'), 500);
+        }
+
+        function endGame(isWin) {
+            gameActive = false;
+            const gameScreen = document.getElementById('game-screen');
+            const resultScreen = document.getElementById('result-screen');
+            
+            gameScreen.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+
+            const resultIcon = document.getElementById('result-icon');
+            const resultTitle = document.getElementById('result-title');
+            const resultMessage = document.getElementById('result-message');
+            const finalScore = document.getElementById('final-score');
+
+            if (isWin) {
+                // Add bonus for remaining attempts
+                const bonus = attemptsLeft * 100;
+                score += bonus;
+                
+                resultIcon.innerHTML = '<i class="fas fa-trophy text-yellow-500"></i>';
+                resultTitle.textContent = 'Congratulations!';
+                resultTitle.className = 'text-3xl font-bold mb-4 text-green-600';
+                resultMessage.innerHTML = `You guessed the number <span class="font-bold text-2xl">${secretNumber}</span> correctly!<br>Bonus: +${bonus} points for ${attemptsLeft} attempts remaining.`;
+                
+                // Create confetti effect
+                createConfetti();
+            } else {
+                resultIcon.innerHTML = '<i class="fas fa-times-circle text-red-500"></i>';
+                resultTitle.textContent = 'Game Over';
+                resultTitle.className = 'text-3xl font-bold mb-4 text-red-600';
+                resultMessage.innerHTML = `The secret number was <span class="font-bold text-2xl">${secretNumber}</span>. Better luck next time!`;
+            }
+
+            finalScore.textContent = Math.max(0, score);
+        }
+
+        function createConfetti() {
+            const container = document.querySelector('.game-container');
+            const colors = ['#ff6b6b', '#4ecdc4', '#45b7d1', '#f9c74f', '#90be6d', '#f8961e'];
+            
+            for (let i = 0; i < 50; i++) {
+                const confetti = document.createElement('div');
+                confetti.className = 'confetti';
+                confetti.style.left = Math.random() * 100 + '%';
+                confetti.style.background = colors[Math.floor(Math.random() * colors.length)];
+                confetti.style.animationDelay = Math.random() * 2 + 's';
+                container.appendChild(confetti);
+                
+                setTimeout(() => confetti.remove(), 3000);
+            }
+        }
+
+        function restartGame() {
+            if (confirm('Are you sure you want to restart? Your current progress will be lost.')) {
+                showDifficultyScreen();
+            }
+        }
+
+        function showDifficultyScreen() {
+            document.getElementById('game-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.add('hidden');
+            document.getElementById('difficulty-screen').classList.remove('hidden');
+        }
+
+        // Keyboard support
+        document.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter' && gameActive) {
+                checkGuess();
+            }
+        });
+
+        // Input validation
+        document.getElementById('guess-input').addEventListener('input', function(e) {
+            if (this.value) {
+                const num = parseInt(this.value);
+                if (num < minRange) this.value = minRange;
+                if (num > maxRange) this.value = maxRange;
+            }
+        });
+    </script>
+</body>
+</html>
+
